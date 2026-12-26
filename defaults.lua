@@ -51,6 +51,8 @@ if Config.BinSlots == nil then Config.BinSlots = 20 end
 if Config.BinWeight == nil then Config.BinWeight = 50000 end
 if Config.BinForbidden == nil then Config.BinForbidden = { 'id_card' } end
 if Config.BinItems == nil then Config.BinItems = {} end
+if Config.BinNothing == nil then Config.BinNothing = 0 end
+if Config.BinMost == nil then Config.BinMost = 1 end
 if Config.BinMinutes == nil then Config.BinMinutes = 15 end
 if Config.BinSeconds == nil then Config.BinSeconds = 30 end
 

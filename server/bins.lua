@@ -44,31 +44,145 @@ local function binAt(model, at, instance, by)
   return found.name
 end
 
--- What nobody threw there: Config.BinItems, one at most, not twice in a row in the same place.
+-- What nobody threw there: Config.BinItems, not twice in a row in the same place. The server alone draws.
+local TOP = 10                   -- items in one search, at most, whatever is written
+local list = {}                  -- { name, chance, least, most }
+
+-- One line of the list, checked. nil and why: 'item' (its name), 'chance' or 'count'.
+local function line(name, chance, least, most)
+  if type(name) ~= 'string' or name == '' then return nil, 'item' end
+  if type(chance) ~= 'number' or not (chance > 0 and chance <= 1000000) then return nil, 'chance' end
+  least = least == nil and 1 or type(least) == 'number' and math.tointeger(least)
+  most = most == nil and least or type(most) == 'number' and math.tointeger(most)
+  if not least or not most or least < 1 or most < least or most > 1000000 then return nil, 'count' end
+  return { name, chance, least, most }
+end
+local function read(lines)
+  if type(lines) ~= 'table' then return nil, 'list' end
+  local l = {}
+  for i, o in ipairs(lines) do
+    local good, why = line(table.unpack(type(o) == 'table' and o or {}, 1, 4))
+    if not good then return nil, why, i end
+    l[#l + 1] = good
+  end
+  return l
+end
+for i, o in ipairs(type(Config.BinItems) == 'table' and Config.BinItems or {}) do
+  local good, why = line(table.unpack(type(o) == 'table' and o or {}, 1, 4))
+  if good then list[#list + 1] = good
+  else print(('^3zex_actions: Config.BinItems, line %d is not used, wrong %s. Write { \'water\', 10 } or { \'water\', 10, 1, 3 }.^7'):format(i, why)) end
+end
+
+-- Cash that is not an item on this server is still money. An inventory that does not give its list: it says itself what it refuses.
+local function exists(items, name) return name == 'money' or next(items) == nil or items[name] ~= nil end
+local told = {}
+local function sayUnknown(items)
+  local l, some = {}, false
+  for _, o in ipairs(list) do
+    if exists(items, o[1]) then some = some or o[1] ~= 'money'
+    elseif not told[o[1]] then told[o[1]], l[#l + 1] = true, o[1] end
+  end
+  if #l == 0 then return end
+  -- Not one of them: no inventory here, or one with its own names. Nothing is written wrong.
+  if not some then print(('zex_actions: none of the items of Config.BinItems is on this server, the bins do not give them: %s.'):format(table.concat(l, ', ')))
+  else print(('^3zex_actions: the bins never give these, no item has this name on this server: %s. See Config.BinItems.^7'):format(table.concat(l, ', '))) end
+end
+
+-- { { name =, count = } }, all different. The chances are out of 100; more than 100 in all, they share it.
+local function draw(items)
+  if math.random() * 100 < (tonumber(Config.BinNothing) or 0) then return {} end
+  local left, got = {}, {}
+  for _, o in ipairs(list) do if exists(items, o[1]) then left[#left + 1] = o end end
+  local most = math.max(1, math.min(TOP, math.floor(tonumber(Config.BinMost) or 1)))
+  for _ = 1, math.random(1, most) do
+    local all = 0
+    for _, o in ipairs(left) do all = all + o[2] end
+    local at = math.random() * math.max(100, all)
+    for i, o in ipairs(left) do
+      at = at - o[2]
+      if at < 0 then
+        got[#got + 1] = { name = o[1], count = math.random(o[3], o[4]) }
+        table.remove(left, i)
+        break
+      end
+    end
+  end
+  return got
+end
+
+-- In the bin that is open. What it cannot take (full, a bag, nothing can be thrown in it, another inventory) goes to the player.
+local function give(p, items, name, o)
+  if o.name == 'money' and not items.money then   -- a simple account
+    return p.addMoney(o.count, 'bin') == true and 'player'
+  end
+  local bin = ZEX.GetStash and ZEX.GetStash(name)
+  if bin and bin.addItem(o.name, o.count) == true then return 'bin' end
+  return p.addItem(o.name, o.count) == true and 'player'
+end
+
+-- Returns the name of a text, if there is something to say. name: the stash of the bin, open.
 local places, players = {}, {}   -- a place, a player → when they can find something again
-local function find(src, p)
-  if #Config.BinItems == 0 then return end
+local function find(src, p, name, at)
+  if #list == 0 then return end
   local now, me = GetGameTimer(), ZEX.GetPlayerCoords(src)
   local here = ('%d:%d:%d'):format(math.floor(me.x / 4), math.floor(me.y / 4), math.floor(me.z / 4))   -- where they stand, not what they say
   if (players[p.identifier] or 0) > now or (places[here] or 0) > now then return 'bin_wait' end
+  TriggerEvent('zex_actions:binSearch', src, at)
+  if WasEventCanceled() then return end   -- another script says no: nothing is drawn, and they can try again
   for _, l in ipairs({ places, players }) do for k, stop in pairs(l) do if stop <= now then l[k] = nil end end end
   players[p.identifier], places[here] = now + math.floor(Config.BinSeconds * 1000), now + math.floor(Config.BinMinutes * 60000)
-  local draw = math.random() * 100
-  for _, o in ipairs(Config.BinItems) do
-    draw = draw - o[2]
-    if draw < 0 then
-      if p.addItem(o[1], 1) ~= true then return 'no_room' end
-      return Say(src, 'success', 'bin_found', (ZEX.GetItems()[o[1]] or {}).label or o[1])
-    end
+  local items = ZEX.GetItems() or {}
+  sayUnknown(items)
+  local found, words, lost = {}, {}, false
+  for _, o in ipairs(draw(items)) do
+    o.where = give(p, items, name, o)
+    if o.where then
+      found[#found + 1] = o
+      local label = o.name == 'money' and ZEX.FormatMoney(o.count) or (items[o.name] or {}).label or o.name
+      words[#words + 1] = o.name ~= 'money' and o.count > 1 and ('%d × %s'):format(o.count, label) or label
+    else lost = true end
   end
+  if #found > 0 then
+    Say(src, 'success', 'bin_found', table.concat(words, ', '))
+    TriggerEvent('zex_actions:binFound', src, found, at)
+  end
+  return lost and 'no_room' or nil
 end
+
+-- For the other scripts of the server. The changes last until this resource starts again; config.lua is not written.
+local function copy()
+  local l = {}
+  for i, o in ipairs(list) do l[i] = { o[1], o[2], o[3], o[4] } end
+  return l
+end
+local function drop(name)
+  for i, o in ipairs(list) do if o[1] == name then table.remove(list, i) return true end end
+  return false
+end
+exports('GetBinItems', copy)
+exports('SetBinItems', function(lines)          -- the same lines as Config.BinItems. All, or nothing
+  local l, why, i = read(lines)
+  if not l then return false, why, i end
+  list = l
+  sayUnknown(ZEX.GetItems() or {})
+  return true
+end)
+exports('AddBinItem', function(name, chance, least, most)   -- already there: this one replaces it
+  local o, why = line(name, chance, least, most)
+  if not o then return false, why end
+  if not exists(ZEX.GetItems() or {}, name) then return false, 'item' end
+  drop(name)
+  list[#list + 1] = o
+  return true
+end)
+exports('RemoveBinItem', drop)
 
 -- Can the inventory of this server open a bin? Another one needs RegisterStash and OpenStash. The console says it once, at the start.
 ZEX.RegisterServerCallback('zex_actions:bins', function() return ON and (ZEX.HasStashes()) end)
 if ON then
   SetTimeout(11000, function()   -- the other inventory may start after this resource
     local yes, why = ZEX.HasStashes()
-    if not yes then print(('^3zex_actions: the bins are not offered, %s. README.md of zexframework, "Another inventory".^7'):format(why)) end
+    if yes then sayUnknown(ZEX.GetItems() or {}) else print(('^3zex_actions: the bins are not offered, %s. README.md of zexframework, "Another inventory".^7'):format(why)) end
   end)
 end
 
@@ -79,7 +193,6 @@ ZEX.RegisterServerCallback('zex_actions:bin', function(src, model, at)
   if not Close(src, at, REACH) then return false, 'far' end
   local name = binAt(model, vector3(at.x + 0.0, at.y + 0.0, at.z + 0.0), ZEX.GetInstance(src) or 0, p.identifier)
   stash(name)
-  local why = Config.BinSearch and find(src, p) or nil
   if p.openStash(name, ZEX.GetPlayerCoords(src)) == false then return false, 'not_now' end
-  return true, why
+  return true, Config.BinSearch and find(src, p, name, vector3(at.x + 0.0, at.y + 0.0, at.z + 0.0)) or nil
 end)

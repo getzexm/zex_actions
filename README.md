@@ -2,7 +2,7 @@
 
 What Alt can do: on a vehicle, on a player, on the objects of the street. It needs `zexframework`, and `zex_target` to be seen: without it, nothing is shown and nothing breaks. Remove its line of `server.cfg` to take everything off.
 
-A resource for [ZexM](https://getzexm.com) servers. Version `1.1.0`, the one that comes with ZexM 0.4.2. It is public and you can modify it: see [the license](#license).
+A resource for [ZexM](https://getzexm.com) servers. Version `1.1.0`, the one that comes with ZexM 0.4.4. It is public and you can modify it: see [the license](#license).
 
 > [!WARNING]
 > The ZEX resources are still in beta. Names and settings can change between two versions.
@@ -99,9 +99,93 @@ An item thrown away stays in that bin. Every player who searches it sees the ite
 
 The bin is a temporary stash of zexframework: `zex_inventory` shows it, or your own window. If another resource keeps the items, it needs `RegisterStash` and `OpenStash` (README of zexframework, "Another inventory"); without them, the bins are not offered, and the console of the server says at the start which one is missing.
 
-The items of `BinForbidden` are never thrown, nor a bag, even empty. `BinItems` adds things to find by luck; it is empty at the start, so that nothing comes from nowhere. With `BinSearch = false`, what is thrown cannot be taken back.
+The items of `BinForbidden` are never thrown, nor a bag, even empty. With `BinSearch = false`, what is thrown cannot be taken back.
 
-The handcuffs of `zex_inventory` follow the same rule: `CuffJobs`, then the question. A script of yours can ask it too, on the server, in a thread: `exports.zex_actions:AllowCuff(source, other)` gives `true`, or `false` and the name of the text that says why. `exports.zex_actions:CanRevive(source, other)` says if `Config.ReviveWho` lets this player help up the other one; the second value is `false` when helping up is off.
+#### What a search finds
+
+`BinItems` is the list of what can be found by luck, one line per item: its name, its chance out of 100, how many at least, how many at most.
+
+```lua
+Config.BinItems = {
+  { 'water', 10 },           -- one bottle
+  { 'chips', 10, 1, 3 },     -- 1 to 3 packets
+  { 'money', 5, 1, 10 },     -- $1 to $10
+}
+Config.BinNothing = 50       -- half of the searches find nothing
+Config.BinMost = 2           -- two different items at most
+```
+
+- As delivered: food, drinks, paper, games, from $1 to $10 in cash, and rarely a bandage, zip ties, painkillers, a flashlight or a lockpick. No weapon. `BinItems = {}`: nothing is ever found.
+- The chances under 100 in all: the rest finds nothing. Over 100: they share it, each keeps its part.
+- The item is put **in the bin that opens**, and a message says what it is. With full pockets it stays there, for this player or another one. It goes straight to the player when the bin cannot take it: `BinThrow = false`, a full bin, a bag, or another inventory. If the player has no room either, the item is lost and the message says so.
+- The same place gives nothing more for `BinMinutes`, the same player for `BinSeconds`.
+- A name that is not an item of the server, or a wrong line, is left out: the console says which one, once.
+
+## For your resources
+
+All of these are on the server only: a player cannot call them. There is no export on the client.
+
+| Server | |
+|---|---|
+| `exports.zex_actions:GetBinItems()` | the list of the bins now: `{ { name, chance, least, most }, … }`, a copy |
+| `exports.zex_actions:SetBinItems(list)` | another list, with the lines of `Config.BinItems`. All of it, or nothing |
+| `exports.zex_actions:AddBinItem(name, chance, least, most)` | adds one item; already there, it is replaced |
+| `exports.zex_actions:RemoveBinItem(name)` | takes it off. `true` if it was there |
+| `exports.zex_actions:AllowCuff(source, other)` | may this player handcuff the other one? `CuffJobs`, then the question to the other: call it in a thread, it waits. The handcuffs of `zex_inventory` use it |
+| `exports.zex_actions:CanRevive(helper, down)` | two answers: does `ReviveWho` let them help, and is `Revive` on |
+| `AddEventHandler('zex_actions:binSearch', function(source, coords) end)` | before the luck of a bin is drawn. `CancelEvent()`, before any `Wait`: nothing is found, and nothing is counted |
+| `AddEventHandler('zex_actions:binFound', function(source, items, coords) end)` | they found something: `{ { name = , count = , where = 'bin' or 'player' }, … }` |
+| `AddEventHandler('zex_actions:playerHelpedUp', function(source, helper) end)` | they were helped up |
+
+`SetBinItems` and `AddBinItem` give `true`, or `false` and why: `'list'`, `'item'` (no such item), `'chance'`, `'count'`; `SetBinItems` also gives the number of the wrong line. The changes last until `zex_actions` starts again: `config.lua` is not written.
+
+The list now:
+
+```lua
+for _, item in ipairs(exports.zex_actions:GetBinItems()) do
+  print(item[1], item[2] .. ' %', item[3], item[4])
+end
+```
+
+Another list, for an evening:
+
+```lua
+local ok, why, line = exports.zex_actions:SetBinItems({ { 'candy_bar', 60, 1, 4 }, { 'lucky_coin', 5 } })
+if not ok then print('not changed', why, line) end
+```
+
+An item of yours, added each time `zex_actions` starts, then taken off:
+
+```lua
+local function add() exports.zex_actions:AddBinItem('my_item', 3) end   -- 3 %, one
+if GetResourceState('zex_actions') == 'started' then add() end
+AddEventHandler('onResourceStart', function(name) if name == 'zex_actions' then SetTimeout(1000, add) end end)
+
+RegisterCommand('nomorebins', function() exports.zex_actions:RemoveBinItem('my_item') end, true)
+```
+
+No luck for a job, and a count of what is found. Never write `RegisterNetEvent` for these two: a player could then send them.
+
+```lua
+AddEventHandler('zex_actions:binSearch', function(source, coords)
+  if exports.zexframework:GetPlayer(source).job.name == 'police' then CancelEvent() end
+end)
+AddEventHandler('zex_actions:binFound', function(source, items, coords)
+  for _, item in ipairs(items) do print(source, item.name, item.count, item.where) end
+end)
+```
+
+`zex_actions:binSearch` only stops the luck. The bin still opens, with what the players threw in it.
+
+Handcuffs and help from a script of yours:
+
+```lua
+CreateThread(function()
+  local yes, why = exports.zex_actions:AllowCuff(officer, suspect)
+  if yes then exports.zexframework:SetCuffed(suspect, true) end
+end)
+local allowed, on = exports.zex_actions:CanRevive(helper, down)
+```
 
 ## Settings
 
@@ -116,7 +200,8 @@ The handcuffs of `zex_inventory` follow the same rule: `CuffJobs`, then the ques
 | `Vending`, `Machines` | the vending machines |
 | `BinThrow`, `BinSearch` | putting in a bin, taking from it: `true` or `false`. The old `Bins = true` still turns the search on |
 | `BinKeepMinutes`, `BinSlots`, `BinWeight`, `BinForbidden` | how long an item stays, how many different ones, their weight, and what is refused |
-| `BinItems`, `BinMinutes`, `BinSeconds` | what a search finds by luck, and how often |
+| `BinItems`, `BinNothing`, `BinMost` | what a search finds by luck, how many find nothing out of 100, how many different items at most |
+| `BinMinutes`, `BinSeconds` | the wait before the same place, and the same player, can find something again |
 | `BinModels` | the models of the bins |
 | `Sit`, `SeatModels` | the benches and the chairs |
 

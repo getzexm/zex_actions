@@ -10,7 +10,7 @@ local function at(src, on, place)
 end
 
 -- Cash machines
-if AltOn('6m_distributeurs_alt', Config.Bank) and #Config.BankPlaces == 0 then
+if AltOn('6m_distributeurs_alt', Config.Bank) and #Config.BankPlaces == 0 and GetConvarInt('sv_maxclients', 32) > 1 then   -- alone, nobody to protect from
   print('^3zex_actions: Config.BankPlaces is empty: write the places of your machines there.^7')
   print('^3To stop that: stand at each cash machine, type /coords, and write the place in zex_actions/config.lua.^7')
 end

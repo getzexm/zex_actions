@@ -86,6 +86,7 @@ RegisterNetEvent('zex_actions:bill', function(to, amount, label)
   end
   if not C.Bill or type(label) ~= 'string' or #label > 240 or not ready() then return end
   if math.type(amount) ~= 'integer' or amount < 1 then return Say(src, 'error', 'amount_wrong') end
+  if ZEX.RefusesLink and ZEX.RefusesLink(src, label) then return end
   if not ZEX.IsCuffed(to) and not Agrees(src, to, 'ask_bill') then return end
   local p = ready()
   if not p then return end

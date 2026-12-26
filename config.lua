@@ -73,7 +73,28 @@ Config.BinKeepMinutes = 60  -- how long an item stays in a bin. 0: destroyed at 
 Config.BinSlots = 20        -- different items in one bin
 Config.BinWeight = 50000    -- in grams, for one bin. 0: no limit
 Config.BinForbidden = { 'id_card' }   -- never thrown. Nor a bag: it would leave with what it holds
-Config.BinItems = {}        -- what a search can find by luck, the item and its chance out of 100: { { 'water', 10 }, { 'chips', 10 } }
+-- What a search finds by luck, in the bin that opens. One line per item: its name in items.lua, its chance out of 100, how many at
+-- least, how many at most. Without the two last numbers: one. {}: nothing is ever found.
+Config.BinItems = {
+  { 'paper_note', 16 },
+  { 'chips', 10 },
+  { 'candy_bar', 10 },
+  { 'apple', 9 },
+  { 'banana', 8 },
+  { 'soda', 8, 1, 2 },
+  { 'water', 8 },
+  { 'money', 8, 1, 10 },      -- cash, in dollars
+  { 'bubble_gum', 7 },
+  { 'dice', 4 },
+  { 'playing_cards', 4 },
+  { 'bandage', 3 },
+  { 'zip_ties', 2 },
+  { 'painkillers', 1 },
+  { 'flashlight', 1 },
+  { 'lockpick', 1 },
+}
+Config.BinNothing = 50      -- searches that find nothing, out of 100
+Config.BinMost = 2          -- different items in one search, at most
 Config.BinMinutes = 15      -- nothing more by luck in the same place before
 Config.BinSeconds = 30      -- nor for the same player, in another bin
 

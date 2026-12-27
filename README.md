@@ -2,7 +2,7 @@
 
 What Alt can do: on a vehicle, on a player, on the objects of the street. It needs `zexframework`, and `zex_target` to be seen: without it, nothing is shown and nothing breaks. Remove its line of `server.cfg` to take everything off.
 
-A resource for [ZexM](https://getzexm.com) servers. Version `1.1.0`, the one that comes with ZexM 0.4.4. It is public and you can modify it: see [the license](#license).
+A resource for [ZexM](https://getzexm.com) servers. Version `1.1.0`, the one that comes with ZexM 0.4.5. It is public and you can modify it: see [the license](#license).
 
 > [!WARNING]
 > The ZEX resources are still in beta. Names and settings can change between two versions.
@@ -43,6 +43,8 @@ Everything is in `config.lua`: each action has its `true` or `false`, its items,
 | | Put back on its wheels | it is on its side or on its roof |
 
 In the driver's seat, `Y` turns the engine on or off, from the version of ZexM that can (`ZexM.SetVehicleEngine`). The key is `Config.EngineKey`, the same for all the players.
+
+Aboard a vehicle with doors, `K` lowers or raises the window next to you, for everyone (`ZexM.SetVehicleWindow`). The key is `Config.WindowKey`. It does nothing in the air, where the game uses it to fly planes.
 
 ## Players
 
@@ -191,7 +193,7 @@ local allowed, on = exports.zex_actions:CanRevive(helper, down)
 
 | `config.lua` | |
 |---|---|
-| `Vehicle` | `Doors`, `Lock`, `Enter`, `Repair`, `Clean`, `Flip`, `Engine`: `true` or `false` |
+| `Vehicle` | `Doors`, `Lock`, `Enter`, `Repair`, `Clean`, `Flip`, `Engine`, `Windows`: `true` or `false` |
 | `Person` | `Give`, `Cuff`, `Uncuff`, `Search`, `Bill`, `ShowId`, `Revive`, `Carry`: `true` or `false` |
 | `KeyItem`, `RepairItems`, `CleanItems`, `CuffItems`, `UncuffItems`, `IdItem` | the items asked for |
 | `CuffJobs`, `SearchJobs`, `BillJobs` | only these jobs; `{}`: everyone (a bill needs a job) |

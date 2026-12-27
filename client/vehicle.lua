@@ -113,6 +113,22 @@ if C.Engine then
   end)
 end
 
+-- The window next to them. The server lowers it, for everyone. No door: no window either (a motorbike, a boat).
+if C.Windows then
+  RegisterCommand('zex_window', function()
+    local me = PlayerPedId()
+    local v = GetVehiclePedIsIn(me, false)
+    if v == 0 or ZEX.IsCuffed() or ZEX.IsDead() or IsNuiFocused() or IsEntityInAir(v) then return end
+    if not SixM.GetVehicleNetworkId or SixM.GetVehicleDoors and #(SixM.GetVehicleDoors(v) or {}) == 0 then return end
+    local id = SixM.GetVehicleNetworkId(v)
+    if id ~= 0 then TriggerServerEvent('zex_actions:window', id) end
+  end, false)
+  CreateThread(function()
+    while not ZEX.HasTexts() do Wait(500) end
+    if ZEX.AwaitServerCallback('zex_actions:windowKnown') then RegisterKeyMapping('zex_window', T('window'), 'keyboard', Config.WindowKey) end
+  end)
+end
+
 -- Back on its wheels: done by the game that moves this vehicle.
 RegisterNetEvent('zex_actions:upright', function(id)
   local v = SixM.GetVehicleFromNetworkId and SixM.GetVehicleFromNetworkId(id) or 0

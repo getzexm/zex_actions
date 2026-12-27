@@ -11,8 +11,10 @@ Config.Vehicle = {
   Clean = true,        -- with one of CleanItems
   Flip = true,         -- puts it back on its wheels
   Engine = true,       -- the driver turns it on and off with EngineKey, from the version of ZexM that can
+  Windows = true,      -- each one aboard lowers and raises their own window with WindowKey: everyone sees it
 }
 Config.EngineKey = 'Y'  -- the same for all the players
+Config.WindowKey = 'K'  -- the same for all the players. Does nothing in the air: the game flies planes with it
 Config.KeyItem = 'car_key'
 Config.RepairItems = { 'repair_kit', 'toolbox' }
 Config.CleanItems = { 'wash_kit' }

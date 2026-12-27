@@ -55,6 +55,21 @@ RegisterNetEvent('zex_actions:engine', function(id)
   stopped[id] = not on and v.key or nil
 end, { debit = 2 })
 
+-- The window next to the player, moving or not. Aboard, seat 0 is the driver: 1 front right, 2 rear left, 3 rear right, like the windows.
+ZEX.RegisterServerCallback('zex_actions:windowKnown', function() return SixM.SetVehicleWindow ~= nil end)
+RegisterNetEvent('zex_actions:window', function(id)
+  local src = source
+  if not C.Windows or not SixM.SetVehicleWindow or not Able(src) or math.type(id) ~= 'integer' then return end
+  local v = SixM.GetNetworkVehicle(id)
+  local aboard = v and SixM.GetVehicleOccupants(id) or {}
+  for n = 0, 3 do
+    if aboard[n] == src then
+      if not SixM.SetVehicleWindow(id, n, not (v.windows and v.windows[n])) then Say(src, 'error', 'not_now') end
+      return
+    end
+  end
+end, { debit = 2 })
+
 -- They chose to repair without the item: its name, in the language of the server.
 RegisterNetEvent('zex_actions:need', function(what)
   local item = what == 'repair' and C.Repair and (ZEX.GetItems()[Config.RepairItems[1]] or {}).label

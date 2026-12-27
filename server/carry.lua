@@ -15,7 +15,7 @@ end
 
 RegisterNetEvent('zex_actions:carry', function(to)
   local src = source
-  if not SixM.CarryPlayer then return end
+  if not ZexM.CarryPlayer then return end
   local function ready()
     local p = Both(src, to)
     if not p or not MayDo(Config.CarryJobs, p) then return end
@@ -27,25 +27,25 @@ RegisterNetEvent('zex_actions:carry', function(to)
   if not manner then return end
   if not down and Config.CarryAsk and MustAsk(p, to) and not Agrees(src, to, 'ask_carry') then return end
   manner = ready()   -- they may have moved, or fallen, while they answered
-  if manner then answer(src, SixM.CarryPlayer(src, to, manner)) end
+  if manner then answer(src, ZexM.CarryPlayer(src, to, manner)) end
 end, { debit = 2 })
 
 -- By the one who carries; or by the one carried, if they are up and not handcuffed: nobody stays held against their will.
 RegisterNetEvent('zex_actions:putDown', function()
   local src = source
-  if Able(src) and SixM.PutDownPlayer then SixM.PutDownPlayer(src) end
+  if Able(src) and ZexM.PutDownPlayer then ZexM.PutDownPlayer(src) end
 end, { debit = 2 })
 
 -- Handcuffed, they can no longer hold nor put down anyone.
 AddEventHandler('zex:cuffChanged', function(id, on)
-  if on and SixM.GetCarriedPlayer and SixM.GetCarriedPlayer(id) then SixM.PutDownPlayer(id) end
+  if on and ZexM.GetCarriedPlayer and ZexM.GetCarriedPlayer(id) then ZexM.PutDownPlayer(id) end
 end)
 
 RegisterNetEvent('zex_actions:carryIn', function(id)
   local src = source
-  if not SixM.PutCarriedPlayerInVehicle or not SixM.GetCarriedPlayer(src) then return end
+  if not ZexM.PutCarriedPlayerInVehicle or not ZexM.GetCarriedPlayer(src) then return end
   local p, v = NextTo(src, id)
   if not p then return end
   if IsLocked(v) then return Say(src, 'error', 'is_locked') end
-  answer(src, SixM.PutCarriedPlayerInVehicle(src, id))
+  answer(src, ZexM.PutCarriedPlayerInVehicle(src, id))
 end, { debit = 2 })

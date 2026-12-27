@@ -56,7 +56,7 @@ local function WriteAmount(o)
   if writing or IsNuiFocused() or IsPauseMenuActive() or UpdateOnscreenKeyboard() == 0 then return nil, 'busy' end
   writing = true
   -- Only digits, by the place of the key: the top row of a French keyboard too, without Shift. They see the number they send.
-  if SixM.SetOnscreenKeyboardDigits then SixM.SetOnscreenKeyboardDigits(true) end
+  if ZexM.SetOnscreenKeyboardDigits then ZexM.SetOnscreenKeyboardDigits(true) end
   local n, reason = write(o.title, 12), nil
   if n then
     n = math.tointeger(tonumber(n))

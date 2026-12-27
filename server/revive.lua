@@ -11,12 +11,12 @@ function CanRevive(src, to)
   local who = Config.ReviveWho
   if who == 'everyone' then return true end
   if who == 'team' then
-    if not SixM.GetPlayerTeam then
+    if not ZexM.GetPlayerTeam then
       sayOnce("Config.ReviveWho = 'team' needs a newer ZexM: nobody can help up. Write your own function instead.")
       return false
     end
-    local mine = SixM.GetPlayerTeam(src)
-    return mine ~= nil and mine == SixM.GetPlayerTeam(to)
+    local mine = ZexM.GetPlayerTeam(src)
+    return mine ~= nil and mine == ZexM.GetPlayerTeam(to)
   end
   if type(who) ~= 'function' then
     sayOnce("Config.ReviveWho: write 'everyone', 'team' or a function. Nobody can help up.")
@@ -57,8 +57,8 @@ RegisterNetEvent('zex_actions:revive', function(to)
   TriggerClientEvent('zex_actions:reviving', src, true)
   Say(src, 'info', 'reviving')
   -- The gesture of the game, seen by the others. No health is given here.
-  if SixM.AddPlayerHealth then
-    SixM.AddPlayerHealth(src, 0, { gesture = 'bandage', seconds = SECONDS, always = true }, function(state)
+  if ZexM.AddPlayerHealth then
+    ZexM.AddPlayerHealth(src, 0, { gesture = 'bandage', seconds = SECONDS, always = true }, function(state)
       if state == 'armed' then o.why = 'hands_busy' elseif state == 'stopped' or state == 'dead' then o.why = 'stopped' end
     end)
   end

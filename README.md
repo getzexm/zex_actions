@@ -2,7 +2,7 @@
 
 What Alt can do: on a vehicle, on a player, on the objects of the street. It needs `zexframework`, and `zex_target` to be seen: without it, nothing is shown and nothing breaks. Remove its line of `server.cfg` to take everything off.
 
-A resource for [ZexM](https://getzexm.com) servers. Version `1.1.0`, the one that comes with ZexM 0.4.5. It is public and you can modify it: see [the license](#license).
+A resource for [ZexM](https://getzexm.com) servers. Version `1.1.1`, the one that comes with ZexM 0.4.6. It is public and you can modify it: see [the license](#license). What changed: [CHANGELOG](CHANGELOG.md).
 
 > [!WARNING]
 > The ZEX resources are still in beta. Names and settings can change between two versions.

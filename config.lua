@@ -37,7 +37,7 @@ Config.AcceptKey = 38       -- the control that accepts: 38 is E, 246 is Y
 Config.ReviveSeconds = 6    -- how long it takes, from 1 to 60
 Config.ReviveDistance = 2.0 -- in metres, from 1 to 5
 Config.ReviveHealth = 50    -- the health they get back, in % of full health
-Config.ReviveWho = 'everyone' -- who can help, with an item too: 'everyone', 'team' (SixM.SetPlayerTeam), or function(helper, down) return true end
+Config.ReviveWho = 'everyone' -- who can help, with an item too: 'everyone', 'team' (ZexM.SetPlayerTeam), or function(helper, down) return true end
 
 -- Carrying. A trial of ZexM, which does it all: it also needs `setr 6m_porter 1` in config.cfg.
 Config.CarryDown = 'shoulder'    -- someone who is down: 'shoulder', or false: not them

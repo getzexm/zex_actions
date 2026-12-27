@@ -8,8 +8,8 @@ local SEATS = { [0] = -1, [1] = 1, [2] = 0, [3] = 2 }   -- door → seat
 
 -- ZexM can call an object of the street a vehicle: a real one is shared, or has doors.
 local function real(v)
-  if not SixM.GetVehicleNetworkId then return false end
-  return SixM.GetVehicleNetworkId(v) ~= 0 or SixM.GetVehicleDoors ~= nil and #(SixM.GetVehicleDoors(v) or {}) > 0
+  if not ZexM.GetVehicleNetworkId then return false end
+  return ZexM.GetVehicleNetworkId(v) ~= 0 or ZexM.GetVehicleDoors ~= nil and #(ZexM.GetVehicleDoors(v) or {}) > 0
 end
 local function usable(t) return Free() and real(t.entity) end
 local function locked(v) return LOCKED[GetVehicleDoorLockStatus(v)] == true end
@@ -18,7 +18,7 @@ local function over(v) return GetOffsetFromEntityInWorldCoords(v, 0.0, 0.0, 1.0)
 
 -- The door the player aims at, or nil: ZexM knows where it is. 0 front left, 1 rear left, 2 front right, 3 rear right.
 local function doorAt(t)
-  local n = SixM.GetVehicleDoorAt and SixM.GetVehicleDoorAt(t.entity, t.coords)
+  local n = ZexM.GetVehicleDoorAt and ZexM.GetVehicleDoorAt(t.entity, t.coords)
   if not n or NAMES[n] then return n end
   local low, high = GetModelDimensions(t.model)
   local p = GetOffsetFromEntityGivenWorldCoords(t.entity, t.coords.x, t.coords.y, t.coords.z)
@@ -27,12 +27,12 @@ end
 
 -- The network id of a vehicle. A parked car nobody has entered is shared first.
 local function shared(v)
-  local id = SixM.GetVehicleNetworkId(v)
-  if id ~= 0 or not SixM.NetworkRegisterVehicle or not SixM.NetworkRegisterVehicle(v) then return id end
+  local id = ZexM.GetVehicleNetworkId(v)
+  if id ~= 0 or not ZexM.NetworkRegisterVehicle or not ZexM.NetworkRegisterVehicle(v) then return id end
   local stop = GetGameTimer() + 5000
   repeat
     Wait(100)
-    id = SixM.GetVehicleNetworkId(v)
+    id = ZexM.GetVehicleNetworkId(v)
   until id ~= 0 or GetGameTimer() > stop
   return id
 end
@@ -53,7 +53,7 @@ local function door(open, name)
 end
 
 local function key(t)
-  local k = usable(t) and SixM.GetVehicleKey and SixM.GetVehicleKey(t.entity)
+  local k = usable(t) and ZexM.GetVehicleKey and ZexM.GetVehicleKey(t.entity)
   return k and Carried({ Config.KeyItem }, function(o) return o.data ~= nil and o.data.vehicle == k end) ~= nil
 end
 
@@ -104,7 +104,7 @@ end)
 if C.Engine then
   RegisterCommand('zex_engine', function()
     local v = GetVehiclePedIsIn(PlayerPedId(), false)
-    local id = v ~= 0 and not ZEX.IsCuffed() and not ZEX.IsDead() and not IsNuiFocused() and SixM.GetVehicleNetworkId and SixM.GetVehicleNetworkId(v) or 0
+    local id = v ~= 0 and not ZEX.IsCuffed() and not ZEX.IsDead() and not IsNuiFocused() and ZexM.GetVehicleNetworkId and ZexM.GetVehicleNetworkId(v) or 0
     if id ~= 0 then TriggerServerEvent('zex_actions:engine', id) end
   end, false)
   CreateThread(function()
@@ -119,8 +119,8 @@ if C.Windows then
     local me = PlayerPedId()
     local v = GetVehiclePedIsIn(me, false)
     if v == 0 or ZEX.IsCuffed() or ZEX.IsDead() or IsNuiFocused() or IsEntityInAir(v) then return end
-    if not SixM.GetVehicleNetworkId or SixM.GetVehicleDoors and #(SixM.GetVehicleDoors(v) or {}) == 0 then return end
-    local id = SixM.GetVehicleNetworkId(v)
+    if not ZexM.GetVehicleNetworkId or ZexM.GetVehicleDoors and #(ZexM.GetVehicleDoors(v) or {}) == 0 then return end
+    local id = ZexM.GetVehicleNetworkId(v)
     if id ~= 0 then TriggerServerEvent('zex_actions:window', id) end
   end, false)
   CreateThread(function()
@@ -131,7 +131,7 @@ end
 
 -- Back on its wheels: done by the game that moves this vehicle.
 RegisterNetEvent('zex_actions:upright', function(id)
-  local v = SixM.GetVehicleFromNetworkId and SixM.GetVehicleFromNetworkId(id) or 0
+  local v = ZexM.GetVehicleFromNetworkId and ZexM.GetVehicleFromNetworkId(id) or 0
   if v == 0 or not over(v) then return end
   SetEntityHeading(v, GetEntityHeading(v))
   SetVehicleOnGroundProperly(v)

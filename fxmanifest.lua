@@ -5,7 +5,7 @@ lua54 'yes'
 
 name 'zex_actions'
 description 'Doors, keys, repairs, handcuffs, searches, bills, cash machines, vending machines, bins, seats: aim and choose'
-version '1.1.0'
+version '1.1.1'
 
 dependency 'zexframework'
 zex_version '0.9'
